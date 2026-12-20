@@ -43,10 +43,9 @@ jobs:
           name: byebouncer-sdk-${{ github.sha }}
           path: dist/*
 
-  # Publication is intentionally disabled until the PyPI Trusted Publisher is
-  # configured and a future release is explicitly approved.
+  # Manual dispatch remains build-only; only a v* tag can publish.
   release:
-    if: ${{ false }}
+    if: ${{ startsWith(github.ref, 'refs/tags/v') }}
     needs: build
     runs-on: ubuntu-latest
     environment: pypi
@@ -54,5 +53,12 @@ jobs:
       contents: read
       id-token: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: pypa/gh-action-pypi-publish@release/v1
+      - name: Download distributions
+        uses: actions/download-artifact@v4
+        with:
+          name: byebouncer-sdk-${{ github.sha }}
+          path: dist
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
