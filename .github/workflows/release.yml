@@ -34,7 +34,8 @@ jobs:
 
           assert version("byebouncer-sdk") == "0.4.1"
           assert __version__ == "0.4.1"
-          assert metadata("byebouncer-sdk")["Home-page"] == "https://byebouncer.com"
+          project_urls = metadata("byebouncer-sdk").get_all("Project-URL") or []
+          assert "Homepage, https://byebouncer.com" in project_urls
           PY
       - name: Upload artifacts
         uses: actions/upload-artifact@v4
