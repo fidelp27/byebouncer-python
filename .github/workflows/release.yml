@@ -1,0 +1,57 @@
+name: Build Python release
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install build tools
+        run: python -m pip install --upgrade build twine
+      - name: Build distributions
+        run: python -m build
+      - name: Check distributions
+        run: python -m twine check dist/*
+      - name: Smoke test wheel
+        shell: bash
+        run: |
+          python -m venv .smoke-venv
+          . .smoke-venv/bin/activate
+          python -m pip install dist/*.whl
+          python - <<'PY'
+          from importlib.metadata import metadata, version
+          from byebouncer import __version__
+
+          assert version("byebouncer-sdk") == "0.4.1"
+          assert __version__ == "0.4.1"
+          assert metadata("byebouncer-sdk")["Home-page"] == "https://byebouncer.com"
+          PY
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: byebouncer-sdk-${{ github.sha }}
+          path: dist/*
+
+  # Publication is intentionally disabled until the PyPI Trusted Publisher is
+  # configured and a future release is explicitly approved.
+  release:
+    if: ${{ false }}
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pypa/gh-action-pypi-publish@release/v1
